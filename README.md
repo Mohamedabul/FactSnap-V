@@ -66,12 +66,21 @@ python -m spacy download en_core_web_sm
 python -c "import nltk; nltk.download('punkt')"
 ```
 
-### Step 4: Install FFmpeg (Optional)
-For video processing, install FFmpeg:
+### Step 4: Install FFmpeg (Required for Video Processing)
+For video processing, FFmpeg is required. You can install it automatically using our setup utility:
+
+```bash
+# Run the FFmpeg setup utility
+python ffmpeg_setup.py
+```
+
+**Manual Installation:**
 
 **Windows:**
 - Download from https://ffmpeg.org/download.html
-- Add to PATH environment variable
+- Extract to a folder (e.g., C:\ffmpeg)
+- Add the folder to your PATH environment variable
+- Restart your terminal/IDE
 
 **macOS:**
 ```bash
@@ -82,6 +91,9 @@ brew install ffmpeg
 ```bash
 sudo apt install ffmpeg
 ```
+
+**Alternative: Use imageio-ffmpeg (Already included)**
+The requirements.txt includes `imageio-ffmpeg` which provides FFmpeg binaries, but manual installation is recommended for better performance.
 
 ## Configuration
 
@@ -213,8 +225,18 @@ python -m spacy download en_core_web_sm
 ```
 
 **2. FFmpeg Not Found**
-- Install FFmpeg and ensure it's in your PATH
-- Alternatively, use audio files directly
+```bash
+# Run the automatic FFmpeg setup
+python ffmpeg_setup.py
+
+# Or install manually:
+# Windows: Download from https://ffmpeg.org/download.html
+# macOS: brew install ffmpeg
+# Linux: sudo apt install ffmpeg
+```
+- Ensure FFmpeg is in your PATH environment variable
+- Alternatively, use audio files directly (no FFmpeg required)
+- Check if imageio-ffmpeg is working as fallback
 
 **3. Memory Issues**
 - Reduce Whisper model size in `config.py`

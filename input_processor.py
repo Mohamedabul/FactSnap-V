@@ -5,6 +5,8 @@ Handles audio and video file processing and audio extraction
 
 import os
 import tempfile
+import subprocess
+import sys
 from pathlib import Path
 import moviepy.editor as mp
 from config import SUPPORTED_AUDIO_FORMATS, SUPPORTED_VIDEO_FORMATS
@@ -17,6 +19,38 @@ class InputProcessor:
     
     def __init__(self):
         self.temp_dir = tempfile.mkdtemp()
+        self.ffmpeg_available = self._check_ffmpeg()
+    
+    def _check_ffmpeg(self):
+        """
+        Check if FFmpeg is available on the system
+        """
+        try:
+            # Try to run ffmpeg -version
+            result = subprocess.run(['ffmpeg', '-version'], 
+                                  capture_output=True, 
+                                  text=True, 
+                                  timeout=10)
+            if result.returncode == 0:
+                print("FFmpeg found on system")
+                return True
+        except (subprocess.TimeoutExpired, FileNotFoundError, subprocess.SubprocessError):
+            pass
+        
+        # Try to use imageio-ffmpeg as fallback
+        try:
+            import imageio_ffmpeg
+            ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
+            if ffmpeg_path and os.path.exists(ffmpeg_path):
+                print(f"FFmpeg found via imageio-ffmpeg: {ffmpeg_path}")
+                # Set environment variable for MoviePy to use this FFmpeg
+                os.environ['FFMPEG_BINARY'] = ffmpeg_path
+                return True
+        except ImportError:
+            pass
+        
+        print("Warning: FFmpeg not found. Video processing may not work.")
+        return False
     
     def is_supported_file(self, file_path):
         """
@@ -33,6 +67,9 @@ class InputProcessor:
         if file_extension in SUPPORTED_AUDIO_FORMATS:
             return True, 'audio'
         elif file_extension in SUPPORTED_VIDEO_FORMATS:
+            if not self.ffmpeg_available:
+                print("Warning: Video files require FFmpeg. Please install FFmpeg or use audio files only.")
+                return False, 'video'
             return True, 'video'
         else:
             return False, None
@@ -48,9 +85,15 @@ class InputProcessor:
         Returns:
             str: Path to the extracted audio file
         """
+        if not self.ffmpeg_available:
+            raise Exception("FFmpeg is required for video processing. Please install FFmpeg or use audio files only.")
+        
         try:
             if output_path is None:
                 output_path = os.path.join(self.temp_dir, "extracted_audio.wav")
+            
+            print(f"Extracting audio from video: {video_path}")
+            print(f"Output audio path: {output_path}")
             
             # Load video file
             video = mp.VideoFileClip(video_path)
@@ -64,6 +107,13 @@ class InputProcessor:
             # Clean up
             audio.close()
             video.close()
+            
+            # Verify the output file was created
+            if os.path.exists(output_path):
+                file_size = os.path.getsize(output_path)
+                print(f"Audio extraction successful. Output file size: {file_size:,} bytes")
+            else:
+                raise Exception("Audio extraction failed - output file not created")
             
             return output_path
             
@@ -98,16 +148,23 @@ class InputProcessor:
         
         if not is_supported:
             supported_formats = SUPPORTED_AUDIO_FORMATS + SUPPORTED_VIDEO_FORMATS
-            raise ValueError(f"Unsupported file format. Supported formats: {supported_formats}")
+            raise ValueError(f"Unsupported file format. Supported formats: {', '.join(supported_formats)}")
         
-        if file_type == 'audio':
-            # Audio file - return as is
-            print(f"Audio file detected, using directly: {file_path}")
-            return file_path
-        elif file_type == 'video':
-            # Video file - extract audio
-            print(f"Video file detected, extracting audio...")
-            return self.extract_audio_from_video(file_path)
+        try:
+            if file_type == 'audio':
+                # For audio files, return the path directly
+                print(f"Audio file detected: {file_path}")
+                return file_path
+            elif file_type == 'video':
+                # For video files, extract audio
+                print(f"Video file detected: {file_path}")
+                audio_path = self.extract_audio_from_video(file_path)
+                return audio_path
+            else:
+                raise ValueError(f"Unknown file type: {file_type}")
+                
+        except Exception as e:
+            raise Exception(f"Error processing input file: {str(e)}")
     
     def cleanup(self):
         """
@@ -115,9 +172,11 @@ class InputProcessor:
         """
         try:
             import shutil
-            shutil.rmtree(self.temp_dir)
+            if os.path.exists(self.temp_dir):
+                shutil.rmtree(self.temp_dir)
+                print(f"Cleaned up temporary directory: {self.temp_dir}")
         except Exception as e:
-            print(f"Warning: Could not clean up temporary files: {str(e)}")
+            print(f"Warning: Could not clean up temporary directory: {str(e)}")
 
 
 def test_input_processor():
