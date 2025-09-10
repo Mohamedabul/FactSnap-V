@@ -15,6 +15,7 @@ from text_preprocessor import TextPreprocessor
 from emotion_detector import EmotionDetector
 from bias_detector import BiasDetector
 from fact_verifier import FactVerifier
+from realtime_audio import RealTimeAnalyzer, StreamingAnalyzer
 
 
 class FactSnapV:
@@ -319,6 +320,111 @@ class FactSnapV:
         except Exception as e:
             print(f"Error exporting results: {str(e)}")
             return {}
+    
+    def analyze_realtime_audio(self, duration_seconds=10, device_index=None, extract_claims=True):
+        """
+        Analyze real-time audio from microphone
+        
+        Args:
+            duration_seconds (float): Recording duration in seconds
+            device_index (int): Audio device index (None for default)
+            extract_claims (bool): Whether to extract and verify facts
+            
+        Returns:
+            dict: Analysis results
+        """
+        print(f"Starting real-time audio analysis for {duration_seconds} seconds...")
+        
+        try:
+            # Initialize real-time analyzer
+            realtime_analyzer = RealTimeAnalyzer(self)
+            
+            # Record and analyze
+            results = realtime_analyzer.record_and_analyze(
+                duration_seconds=duration_seconds,
+                device_index=device_index,
+                extract_claims=extract_claims
+            )
+            
+            # Clean up
+            realtime_analyzer.cleanup()
+            
+            return results
+            
+        except Exception as e:
+            print(f"Error in real-time analysis: {str(e)}")
+            raise
+    
+    def analyze_realtime_audio_with_progress(self, duration_seconds=10, device_index=None, extract_claims=True, progress_callback=None):
+        """
+        Analyze real-time audio from microphone with progress updates
+        
+        Args:
+            duration_seconds (float): Recording duration in seconds
+            device_index (int): Audio device index (None for default)
+            extract_claims (bool): Whether to extract and verify facts
+            progress_callback (callable): Callback function for progress updates (0.0 to 1.0)
+            
+        Returns:
+            dict: Analysis results
+        """
+        print(f"Starting immediate real-time audio analysis for {duration_seconds} seconds...")
+        
+        try:
+            # Initialize real-time analyzer
+            realtime_analyzer = RealTimeAnalyzer(self)
+            
+            # Record and analyze with progress updates
+            results = realtime_analyzer.record_and_analyze_with_progress(
+                duration_seconds=duration_seconds,
+                device_index=device_index,
+                extract_claims=extract_claims,
+                progress_callback=progress_callback
+            )
+            
+            # Clean up
+            realtime_analyzer.cleanup()
+            
+            return results
+            
+        except Exception as e:
+            print(f"Error in real-time analysis with progress: {str(e)}")
+            raise
+    
+    def get_available_audio_devices(self):
+        """
+        Get list of available audio input devices
+        
+        Returns:
+            list: List of audio device information
+        """
+        try:
+            realtime_analyzer = RealTimeAnalyzer(self)
+            devices = realtime_analyzer.get_available_devices()
+            realtime_analyzer.cleanup()
+            return devices
+        except Exception as e:
+            print(f"Error getting audio devices: {str(e)}")
+            return []
+    
+    def start_streaming_analysis(self, device_index=None, chunk_duration=5.0, extract_claims=False):
+        """
+        Start streaming analysis with live updates
+        
+        Args:
+            device_index (int): Audio device index
+            chunk_duration (float): Duration of each analysis chunk
+            extract_claims (bool): Whether to extract facts (disabled for performance)
+            
+        Returns:
+            StreamingAnalyzer: Streaming analyzer instance
+        """
+        try:
+            streaming_analyzer = StreamingAnalyzer(self, chunk_duration)
+            return streaming_analyzer
+        except Exception as e:
+            print(f"Error starting streaming analysis: {str(e)}")
+            raise
 
 
 def main():

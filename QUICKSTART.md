@@ -1,104 +1,121 @@
 # FactSnap-V Quick Start Guide
 
-## 🚀 Get Started in 5 Minutes
+Get FactSnap-V running in minutes with this quick start guide!
 
-### Step 1: Installation Complete ✅
-The setup has been completed successfully! All components are installed and ready.
+## 🚀 Quick Installation
 
-### Step 2: Start the Web Interface
-Run this command to start the Streamlit web interface:
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
 
+### 2. Install Required Models
+```bash
+# Download spaCy English model
+python -m spacy download en_core_web_sm
+
+# Download NLTK data
+python -c "import nltk; nltk.download('punkt')"
+```
+
+### 3. Test Installation
+```bash
+python test_installation.py
+```
+
+## 🎥 Video Processing Setup (Optional)
+
+If you want to process video files, you need FFmpeg:
+
+### Automatic Setup (Recommended)
+```bash
+python ffmpeg_setup.py
+```
+
+### Manual Setup
+- **Windows**: Download from https://ffmpeg.org/download.html
+- **macOS**: `brew install ffmpeg`
+- **Linux**: `sudo apt install ffmpeg`
+
+### Test FFmpeg
+```bash
+python test_ffmpeg.py
+```
+
+## 🎯 Quick Test
+
+### Test with Audio File
+```bash
+python main.py sample_audio.wav
+```
+
+### Test with Video File (requires FFmpeg)
+```bash
+python main.py sample_video.mp4
+```
+
+## 🌐 Web Interface
+
+### Start Streamlit App
 ```bash
 streamlit run app.py
 ```
 
-The interface will open in your browser at: http://localhost:8501
+Open your browser to `http://localhost:8501`
 
-### Step 3: Upload and Analyze
-1. **Upload a file**: Choose an audio (.wav, .mp3) or video (.mp4) file
-2. **Configure options**: Enable/disable fact verification in the sidebar
-3. **Start analysis**: Click "🚀 Start Analysis" and wait for processing
-4. **View results**: See emotion analysis, bias detection, and fact verification
-5. **Export data**: Download results as CSV or JSON
+## 📁 Supported File Formats
 
-## 📁 Sample Workflow
+### Audio Files (No FFmpeg Required)
+- WAV, MP3, M4A, FLAC
 
-### For Audio Files
+### Video Files (FFmpeg Required)
+- MP4, AVI, MOV, MKV
+
+## 🔧 Troubleshooting
+
+### Common Issues
+
+**1. "FFmpeg not found" Error**
 ```bash
-# Upload: speech.wav → FactSnap-V → Results
+python ffmpeg_setup.py
 ```
 
-### For Video Files (Note: FFmpeg not installed)
-Currently video processing is disabled. To enable:
-1. Install FFmpeg from https://ffmpeg.org/download.html
-2. Add FFmpeg to your system PATH
-3. Restart the application
-
-## 🔧 Command Line Usage
-For batch processing:
-
+**2. Model Download Errors**
 ```bash
-python main.py path/to/audio_file.wav
+python -m spacy download en_core_web_sm
+python -c "import nltk; nltk.download('punkt')"
 ```
 
-Results will be saved in the `output/` directory.
+**3. Protobuf Errors**
+```bash
+pip uninstall protobuf
+pip install protobuf==3.20.3
+```
+
+**4. Memory Issues**
+- Use smaller audio/video files
+- Reduce Whisper model size in `config.py`
 
 ## 📊 What You'll Get
 
-### Emotion Analysis
-- Joy, anger, fear, sadness, surprise detection
-- Confidence scores for each emotion
-- Visual charts and distribution graphs
+After running FactSnap-V, you'll get:
 
-### Bias Detection
-- Low/Medium/High bias classification
-- Sentence-level bias scoring
-- Color-coded results for quick identification
+1. **Emotion Analysis**: Joy, anger, fear, sadness, etc.
+2. **Bias Detection**: Low, medium, or high bias levels
+3. **Fact Verification**: Claims validated against trusted sources
+4. **Detailed Reports**: CSV, JSON, and visual exports
 
-### Fact Verification
-- Claims extracted from speech
-- Verification against trusted sources
-- True/False/Mixed/Not Verifiable status
+## 🎉 You're Ready!
 
-## 🎯 Key Features Working
-✅ **Speech-to-Text**: OpenAI Whisper (local processing)  
-✅ **Emotion Detection**: Hugging Face transformers  
-✅ **Bias Classification**: AI-powered bias detection  
-✅ **Fact Verification**: Google Fact Check Tools API  
-✅ **Web Interface**: Interactive Streamlit dashboard  
-✅ **Export Options**: CSV, JSON, and visual reports  
+FactSnap-V is now ready to analyze your audio and video content. Start with a small audio file to test, then move to larger files and videos once you're comfortable with the system.
 
-⚠️ **Video Processing**: Requires FFmpeg installation
+## 📞 Need Help?
 
-## 🔍 Test Files
-To test the application, you can:
-1. Record a short audio message on your phone
-2. Use any .wav or .mp3 file you have
-3. Convert a video to audio using online tools
+- Check the full README.md for detailed documentation
+- Run `python test_installation.py` to diagnose issues
+- Run `python test_ffmpeg.py` to check FFmpeg setup
+- Use audio files only if you don't need video processing
 
-## 📈 Performance Tips
-- **Small files**: Process faster (under 30 seconds)
-- **Large files**: May take several minutes
-- **Model loading**: First run takes longer as models download
-- **GPU acceleration**: Install CUDA-compatible PyTorch for faster processing
+---
 
-## 🆘 Need Help?
-
-### Common Issues
-- **Model loading errors**: Restart the application
-- **Memory issues**: Use smaller audio files or increase RAM
-- **API rate limits**: Wait between fact verification requests
-
-### Support Resources
-- `README.md`: Detailed documentation
-- `test_installation.py`: Verify installation
-- `setup.py`: Reinstall dependencies
-
-## 🎉 Ready to Analyze!
-Your FactSnap-V installation is ready. Start the web interface with:
-
-```bash
-streamlit run app.py
-```
-
-Upload an audio file and explore the AI-powered insights!
+**Happy Analyzing! 🎵📹✨**

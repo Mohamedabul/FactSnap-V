@@ -17,6 +17,7 @@ import streamlit.components.v1 as components
 
 # Import the main application
 from main import FactSnapV
+from realtime_audio import RealTimeAnalyzer
 
 
 def init_streamlit_config():
@@ -111,16 +112,31 @@ def display_file_uploader():
         </style>
         """, unsafe_allow_html=True)
     
-    # Enhanced file uploader with better styling
-    st.markdown("### 📁 Upload Your Media File")
-    
-    uploaded_file = st.file_uploader(
-        "Drag and drop or browse to upload",
-        type=['wav', 'mp3', 'm4a', 'flac', 'mp4', 'avi', 'mov', 'mkv'],
-        help="📊 Supported formats: WAV, MP3, M4A, FLAC (audio) | MP4, AVI, MOV, MKV (video)"
+    # Input method selection
+    st.markdown("### 🎯 Choose Input Method")
+    input_method = st.radio(
+        "How would you like to provide audio?",
+        ["📁 Upload File", "🎤 Record Live Audio"],
+        index=0,
+        horizontal=True
     )
     
-    return uploaded_file, theme
+    uploaded_file = None
+    realtime_mode = False
+    
+    if input_method == "📁 Upload File":
+        st.markdown("### 📁 Upload Your Media File")
+        uploaded_file = st.file_uploader(
+            "Drag and drop or browse to upload",
+            type=['wav', 'mp3', 'm4a', 'flac', 'mp4', 'avi', 'mov', 'mkv'],
+            help="📊 Supported formats: WAV, MP3, M4A, FLAC (audio) | MP4, AVI, MOV, MKV (video)"
+        )
+    else:
+        realtime_mode = True
+        st.markdown("### 🎤 Real-time Audio Recording")
+        st.info("Click the button below to start recording from your microphone")
+    
+    return uploaded_file, theme, realtime_mode
 
 
 def display_analysis_options():
@@ -594,13 +610,128 @@ def main():
         st.session_state.app_initialized = False
     
     # Display enhanced header
-    uploaded_file, theme = display_file_uploader()
+    uploaded_file, theme, realtime_mode = display_file_uploader()
     
     # Display enhanced analysis options
     extract_claims, show_detailed_results, confidence_threshold, batch_size = display_analysis_options()
     
+    # Handle real-time recording mode
+    if realtime_mode:
+        st.markdown("### 🎤 Real-time Recording Setup")
+        
+        # Initialize app if not already done
+        if not st.session_state.app_initialized:
+            with st.spinner("Initializing FactSnap-V components..."):
+                try:
+                    app = FactSnapV()
+                    st.session_state.app = app
+                    st.session_state.app_initialized = True
+                    st.success("✓ All components initialized!")
+                except Exception as e:
+                    st.error(f"Error initializing components: {str(e)}")
+                    return
+        else:
+            app = st.session_state.app
+        
+        # Display available audio devices
+        try:
+            devices = app.get_available_audio_devices()
+            if devices:
+                st.markdown("#### 🎧 Available Audio Devices")
+                device_options = ["Default Device"] + [f"{device['name']} (Index: {device['index']})" for device in devices]
+                selected_device = st.selectbox("Choose Audio Input Device:", device_options)
+                
+                # Get device index
+                device_index = None
+                if selected_device != "Default Device":
+                    device_index = int(selected_device.split("Index: ")[1].split(")")[0])
+                
+                # Recording duration
+                duration = st.slider(
+                    "Recording Duration (seconds):",
+                    min_value=5,
+                    max_value=60,
+                    value=10,
+                    help="How long to record audio from the microphone"
+                )
+                
+                # Recording controls
+                col1, col2, col3 = st.columns(3)
+                
+                with col1:
+                    if st.button("🎤 Start Recording", type="primary", help="Start recording audio from microphone"):
+                        try:
+                            # Initialize recording immediately
+                            recording_placeholder = st.empty()
+                            progress_placeholder = st.empty()
+                            
+                            # Show immediate recording status
+                            recording_placeholder.success("🔴 RECORDING IN PROGRESS...")
+                            
+                            # Create progress bar
+                            progress_bar = progress_placeholder.progress(0)
+                            
+                            # Start recording with real-time progress updates
+                            with st.spinner("Recording audio..."):
+                                # Perform real-time analysis with progress updates
+                                results = app.analyze_realtime_audio_with_progress(
+                                    duration_seconds=duration,
+                                    device_index=device_index,
+                                    extract_claims=extract_claims,
+                                    progress_callback=lambda progress: progress_bar.progress(progress)
+                                )
+                                
+                            # Clear progress indicators
+                            recording_placeholder.empty()
+                            progress_placeholder.empty()
+                            
+                            if results:
+                                st.session_state.analysis_results = results
+                                st.success("✓ Recording and analysis completed!")
+                                st.rerun()
+                            else:
+                                st.error("❌ Recording failed - no audio data captured")
+                                
+                        except Exception as e:
+                            st.error(f"Error during real-time recording: {str(e)}")
+                
+                with col2:
+                    if st.button("🔍 Test Microphone", help="Test if microphone is working"):
+                        try:
+                            with st.spinner("Testing microphone for 3 seconds..."):
+                                from realtime_audio import RealTimeAudioRecorder
+                                recorder = RealTimeAudioRecorder()
+                                recorder.start_recording(device_index)
+                                
+                                # Show audio level for 3 seconds
+                                level_placeholder = st.empty()
+                                for i in range(30):  # 3 seconds at 0.1s intervals
+                                    level = recorder.get_audio_level()
+                                    level_bar = "█" * int(level * 20)
+                                    level_placeholder.markdown(f"Audio Level: {level_bar} ({level:.3f})")
+                                    time.sleep(0.1)
+                                
+                                recorder.stop_recording()
+                                recorder.cleanup()
+                                level_placeholder.success("✓ Microphone test completed!")
+                                
+                        except Exception as e:
+                            st.error(f"Microphone test failed: {str(e)}")
+                
+                with col3:
+                    if st.button("📊 Device Info", help="Show detailed device information"):
+                        st.markdown("#### Available Audio Devices:")
+                        device_df = pd.DataFrame(devices)
+                        st.dataframe(device_df, use_container_width=True)
+            
+            else:
+                st.error("❌ No audio input devices found. Please check your microphone connection.")
+                
+        except Exception as e:
+            st.error(f"Error accessing audio devices: {str(e)}")
+    
     # Process uploaded file
-    if uploaded_file is not None:
+    elif uploaded_file is not None:
         st.success(f"File uploaded: {uploaded_file.name}")
         
         # Save uploaded file temporarily

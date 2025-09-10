@@ -14,7 +14,8 @@ EMOTION_MODEL = "j-hartmann/emotion-english-distilroberta-base"
 BIAS_MODEL = "martin-ha/toxic-comment-model"
 
 # Whisper Model Settings
-WHISPER_MODEL_SIZE = "small"  # Options: tiny, base, small, medium, large
+WHISPER_MODEL_SIZE = "medium"  # Options: tiny, base, small, medium, large
+# Note: medium model provides much better accuracy for English transcription
 
 # Supported file formats
 SUPPORTED_AUDIO_FORMATS = ['.wav', '.mp3', '.m4a', '.flac']

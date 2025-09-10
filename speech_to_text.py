@@ -7,6 +7,11 @@ import whisper
 import os
 import warnings
 from config import WHISPER_MODEL_SIZE
+try:
+    from audio_preprocessor import AudioPreprocessor
+except ImportError:
+    print("Warning: Audio preprocessor not available. Install scipy for audio enhancement.")
+    AudioPreprocessor = None
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -17,15 +22,27 @@ class SpeechToText:
     Handles speech-to-text conversion using OpenAI Whisper
     """
     
-    def __init__(self, model_size=WHISPER_MODEL_SIZE):
+    def __init__(self, model_size=WHISPER_MODEL_SIZE, enable_preprocessing=True):
         """
         Initialize the Whisper model
         
         Args:
             model_size (str): Size of the Whisper model to use
+            enable_preprocessing (bool): Enable audio preprocessing for better quality
         """
         self.model_size = model_size
         self.model = None
+        self.enable_preprocessing = enable_preprocessing and AudioPreprocessor is not None
+        
+        # Initialize audio preprocessor if available
+        if self.enable_preprocessing:
+            self.audio_preprocessor = AudioPreprocessor()
+            print("Audio preprocessing enabled for better transcription quality")
+        else:
+            self.audio_preprocessor = None
+            if enable_preprocessing and AudioPreprocessor is None:
+                print("Warning: Audio preprocessing requested but not available")
+        
         self._load_model()
     
     def _load_model(self):
@@ -68,17 +85,39 @@ class SpeechToText:
             raise Exception("Whisper model not loaded")
         
         try:
+            # Preprocess audio if enabled and available
+            processed_audio_path = audio_path
+            if self.enable_preprocessing and self.audio_preprocessor and audio_path.lower().endswith('.wav'):
+                try:
+                    processed_audio_path = self.audio_preprocessor.preprocess_audio_file(audio_path)
+                except Exception as e:
+                    print(f"Audio preprocessing failed, using original audio: {str(e)}")
+                    processed_audio_path = audio_path
+            
             print("Transcribing audio...")
             
             # Try to load and transcribe the audio file
-            # Use raw string to avoid path issues
+            # Use optimized parameters for better English transcription
             result = self.model.transcribe(
-                audio_path,
-                language=language,
+                processed_audio_path,
+                language=language if language else "en",  # Default to English
                 task="transcribe",
                 verbose=False,
-                fp16=False  # Disable fp16 to avoid potential issues
+                fp16=False,  # Disable fp16 to avoid potential issues
+                temperature=0.0,  # Use deterministic decoding for consistency
+                beam_size=5,  # Use beam search for better accuracy
+                best_of=5,  # Consider multiple candidates
+                patience=1.0,  # Balance between speed and accuracy
+                condition_on_previous_text=True,  # Use context for better accuracy
+                initial_prompt="Transcribe the following English speech accurately:"  # Guide the model
             )
+            
+            # Clean up preprocessed file if it's different from original
+            if processed_audio_path != audio_path and os.path.exists(processed_audio_path):
+                try:
+                    os.remove(processed_audio_path)
+                except:
+                    pass  # Ignore cleanup errors
             
             print("Transcription completed!")
             
